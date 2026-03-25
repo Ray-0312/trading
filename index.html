@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trading">
+<title>Trading Dashboard v2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: #f0f4f8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #111928; padding: 12px; padding-bottom: 40px; }
+  .header { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: flex-start; }
+  .header-label { font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #1a56db; margin-bottom: 4px; }
+  .header-main { font-size: 20px; font-weight: 800; }
+  .header-sub { color: #6b7280; font-size: 11px; margin-top: 2px; }
+  .badge-active { background: #def7ec; color: #057a55; border-radius: 20px; padding: 4px 12px; font-size: 11px; font-weight: 700; }
+  .goal-sub { color: #6b7280; font-size: 10px; margin-top: 4px; text-align: right; }
+  .progress-wrap { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+  .progress-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .progress-row span { font-size: 11px; color: #6b7280; }
+  .progress-row strong { font-size: 11px; color: #1a56db; font-weight: 700; }
+  .bar-bg { background: #e2e8f0; border-radius: 8px; height: 10px; }
+  .bar-fill { background: linear-gradient(90deg, #1a56db, #06b6d4); border-radius: 8px; height: 10px; transition: width 1s; }
+  .bar-pct { color: #6b7280; font-size: 10px; margin-top: 5px; }
+  .tabs { display: flex; gap: 5px; background: #fff; border-radius: 12px; padding: 4px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .tab { flex: 1; border: none; border-radius: 9px; padding: 9px 4px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.2s; background: transparent; color: #6b7280; }
+  .tab.active { background: #1a56db; color: #fff; box-shadow: 0 2px 8px rgba(26,86,219,0.3); }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+  .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #6b7280; margin-bottom: 14px; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .stat-card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); text-align: center; }
+  .stat-label { font-size: 10px; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; font-weight: 600; }
+  .stat-value { font-size: 22px; font-weight: 800; }
+  .stat-sub { font-size: 10px; color: #6b7280; margin-top: 4px; }
+  .green { color: #057a55; } .blue { color: #1a56db; } .yellow { color: #92400e; } .red { color: #c81e1e; }
+  .trade-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid #f3f4f6; }
+  .trade-row:last-child { border-bottom: none; }
+  .badge { border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; display: inline-block; white-space: nowrap; }
+  .badge-cc { background: #e8eeff; color: #1e429f; }
+  .badge-csp { background: #def7ec; color: #057a55; }
+  .badge-open { background: #e8eeff; color: #1e429f; }
+  .badge-closed { background: #def7ec; color: #057a55; }
+  .badge-assigned { background: #fef3c7; color: #92400e; }
+  .trade-ticker { font-weight: 700; font-size: 13px; }
+  .trade-sub { color: #6b7280; font-size: 11px; margin-top: 1px; }
+  .trade-premium { color: #057a55; font-weight: 800; font-size: 14px; }
+  .theta-badge { background: #fef3c7; color: #92400e; border-radius: 6px; padding: 1px 6px; font-size: 10px; font-weight: 600; margin-top: 2px; display: inline-block; }
+  .theta-total { background: #fef3c7; border-radius: 10px; padding: 10px 14px; margin-top: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .pos-row { padding: 13px 0; border-bottom: 1px solid #f3f4f6; }
+  .pos-row:last-child { border-bottom: none; }
+  .pos-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .pos-ticker { font-weight: 700; font-size: 15px; }
+  .pos-shares { color: #6b7280; font-size: 12px; margin-left: 6px; }
+  .pos-note { background: #fef3c7; color: #92400e; border-radius: 6px; padding: 1px 8px; font-size: 10px; margin-left: 6px; }
+  .pos-pl { font-weight: 800; font-size: 14px; }
+  .bar-wrap { background: #e2e8f0; border-radius: 6px; height: 6px; margin-top: 6px; }
+  .bar-fill-pos { border-radius: 6px; height: 6px; }
+  .cost-row { padding: 13px 0; border-bottom: 1px solid #f3f4f6; }
+  .cost-row:last-child { border-bottom: none; }
+  .cost-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .cost-ticker { font-weight: 700; font-size: 15px; }
+  .cost-recovered { color: #057a55; font-size: 12px; font-weight: 600; }
+  .cost-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 5px; }
+  .cost-badge { border-radius: 8px; padding: 3px 10px; font-size: 11px; }
+  .cb-red { background: #fde8e8; color: #c81e1e; }
+  .cb-green { background: #def7ec; color: #057a55; }
+  .cb-blue { background: #e8eeff; color: #1e429f; }
+  .add-btn { background: #1a56db; color: #fff; border: none; border-radius: 10px; padding: 9px 18px; cursor: pointer; font-weight: 700; font-size: 13px; }
+  .hist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .hist-count { color: #6b7280; font-size: 12px; }
+  .form-card { background: #fff; border: 2px solid #1a56db; border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  .form-title { font-weight: 700; color: #1a56db; margin-bottom: 14px; font-size: 14px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-label { color: #6b7280; font-size: 10px; font-weight: 600; margin-bottom: 4px; text-transform: uppercase; }
+  .form-input { background: #f0f4f8; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; color: #111928; width: 100%; font-size: 13px; }
+  .form-btns { display: flex; gap: 8px; margin-top: 14px; }
+  .btn-save { background: #1a56db; color: #fff; border: none; border-radius: 10px; padding: 10px 0; cursor: pointer; font-weight: 700; flex: 1; font-size: 13px; }
+  .btn-cancel { background: #f0f4f8; color: #6b7280; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 18px; cursor: pointer; font-size: 13px; }
+  .hist-list { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+  .hist-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-bottom: 1px solid #f3f4f6; }
+  .hist-row:last-child { border-bottom: none; }
+  .hist-info { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 0; }
+  .hist-text { min-width: 0; flex: 1; }
+  .hist-ticker { font-weight: 700; font-size: 13px; }
+  .hist-date { color: #6b7280; font-size: 10px; }
+  .hist-right { display: flex; align-items: center; gap: 8px; }
+  .hist-premium { color: #057a55; font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .action-btns { display: flex; gap: 4px; }
+  .btn-close-pos { background: #fef3c7; color: #92400e; border: none; border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .btn-delete { background: #fde8e8; color: #c81e1e; border: none; border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 10px; font-weight: 700; }
+  .footer { text-align: center; color: #6b7280; font-size: 10px; margin-top: 16px; }
+  select.form-input { appearance: none; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .confirm-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+  .confirm-overlay.show { display: flex; }
+  .confirm-box { background: #fff; border-radius: 16px; padding: 24px; margin: 20px; max-width: 320px; width: 100%; }
+  .confirm-title { font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+  .confirm-text { color: #6b7280; font-size: 13px; margin-bottom: 20px; }
+  .confirm-btns { display: flex; gap: 8px; }
+  .btn-confirm-yes { background: #c81e1e; color: #fff; border: none; border-radius: 10px; padding: 10px 0; cursor: pointer; font-weight: 700; flex: 1; }
+  .btn-confirm-no { background: #f0f4f8; color: #6b7280; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 20px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- Confirm Delete Dialog -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-title">¿Eliminar trade?</div>
+    <div class="confirm-text" id="confirmText">Esta acción no se puede deshacer.</div>
+    <div class="confirm-btns">
+      <button class="btn-confirm-no" onclick="closeConfirm()">Cancelar</button>
+      <button class="btn-confirm-yes" id="confirmYesBtn">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<div class="header">
+  <div>
+    <div class="header-label">◎ Wheel Strategy</div>
+    <div class="header-main">Trading Dashboard</div>
+    <div class="header-sub">Ray • Nov 2025 → Presente</div>
+  </div>
+  <div>
+    <div class="badge-active">● Activo</div>
+    <div class="goal-sub">Meta: $10,000</div>
+  </div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-row"><span>Progreso hacia la meta</span><strong id="progressLabel"></strong></div>
+  <div class="bar-bg"><div class="bar-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="bar-pct" id="progressPct"></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('dashboard', this)">📊 Dashboard</button>
+  <button class="tab" onclick="showTab('posiciones', this)">📈 Posiciones</button>
+  <button class="tab" onclick="showTab('historial', this)">📋 Historial</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="tab-content active">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Total Primas</div><div class="stat-value green" id="totalPremium">$0</div><div class="stat-sub">Nov 2025 → hoy</div></div>
+    <div class="stat-card"><div class="stat-label">P/L Realizado</div><div class="stat-value green" id="realizedPL">$0</div><div class="stat-sub" id="closedCount">0 trades</div></div>
+    <div class="stat-card"><div class="stat-label">Win Rate</div><div class="stat-value blue" id="winRate">0%</div><div class="stat-sub">Opciones vendidas</div></div>
+    <div class="stat-card"><div class="stat-label">Theta/Día</div><div class="stat-value yellow" id="thetaTotal">$0</div><div class="stat-sub">Ganando sin mover</div></div>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Primas Abiertas</div><div class="stat-value blue" id="openPremium">$0</div><div class="stat-sub">Por cobrar al 4/17</div></div>
+    <div class="stat-card"><div class="stat-label">P/L No Realizado</div><div class="stat-value" id="unrealizedPL">$0</div><div class="stat-sub">Acciones</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Posiciones Abiertas</div>
+    <div id="openPositionsList"></div>
+    <div class="theta-total">
+      <div style="color:#92400e;font-weight:700;font-size:13px;">⏰ Theta Total Diario</div>
+      <div style="color:#92400e;font-weight:800;font-size:17px;" id="thetaTotalBig">$0/día</div>
+    </div>
+  </div>
+</div>
+
+<!-- POSICIONES -->
+<div id="tab-posiciones" class="tab-content">
+  <div class="card">
+    <div class="card-title">Acciones en Portafolio</div>
+    <div id="stockPositions"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Costo Base Efectivo</div>
+    <div id="costBasisList"></div>
+  </div>
+</div>
+
+<!-- HISTORIAL -->
+<div id="tab-historial" class="tab-content">
+  <div class="hist-header">
+    <div class="hist-count" id="tradeCount">0 trades</div>
+    <button class="add-btn" onclick="toggleForm()">+ Nuevo Trade</button>
+  </div>
+  <div id="formContainer" style="display:none">
+    <div class="form-card">
+      <div class="form-title">➕ Registrar Nuevo Trade</div>
+      <div class="form-grid">
+        <div><div class="form-label">Ticker</div><input class="form-input" id="f-ticker" placeholder="IREN" type="text"></div>
+        <div><div class="form-label">Strike ($)</div><input class="form-input" id="f-strike" placeholder="35.00" type="number" step="0.5"></div>
+        <div><div class="form-label">Prima ($)</div><input class="form-input" id="f-premium" placeholder="165" type="number"></div>
+        <div><div class="form-label">Theta ($/día)</div><input class="form-input" id="f-theta" placeholder="6.64" type="number" step="0.01"></div>
+        <div><div class="form-label">Fecha Entrada</div><input class="form-input" id="f-entry" type="date"></div>
+        <div><div class="form-label">Fecha Expiración</div><input class="form-input" id="f-exp" type="date"></div>
+        <div><div class="form-label">Tipo</div>
+          <select class="form-input" id="f-type">
+            <option value="CSP">Cash Secured Put</option>
+            <option value="CC">Covered Call</option>
+          </select>
+        </div>
+        <div><div class="form-label">Estado</div>
+          <select class="form-input" id="f-status">
+            <option value="Open">Abierto</option>
+            <option value="Closed">Cerrado</option>
+            <option value="Assigned">Asignado</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px"><div class="form-label">Notas</div><input class="form-input" id="f-notes" placeholder="Ej: Cerrado 50% — Regla del 50%" type="text"></div>
+      <div class="form-btns">
+        <button class="btn-save" onclick="addTrade()">✅ Guardar Trade</button>
+        <button class="btn-cancel" onclick="toggleForm()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+  <div class="hist-list" id="tradesList"></div>
+</div>
+
+<div class="footer" id="footer"></div>
+
+<script>
+const STORAGE_KEY = "ray_dashboard_v4";
+
+const initialTrades = [
+  {id:1,ticker:"MARA",type:"CSP",strike:9.00,expDate:"2025-12-13",entryDate:"2025-12-05",premium:4.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:2,ticker:"RIOT",type:"CSP",strike:14.50,expDate:"2025-12-13",entryDate:"2025-12-09",premium:44.00,status:"Closed",notes:"Closed Profit",theta:0},
+  {id:3,ticker:"MARA",type:"CSP",strike:11.00,expDate:"2025-12-13",entryDate:"2025-12-09",premium:22.00,status:"Closed",notes:"Closed Profit",theta:0},
+  {id:4,ticker:"RIOT",type:"CSP",strike:14.50,expDate:"2025-12-13",entryDate:"2025-11-16",premium:46.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:5,ticker:"MARA",type:"CSP",strike:10.00,expDate:"2025-12-13",entryDate:"2025-12-05",premium:10.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:6,ticker:"MARA",type:"CSP",strike:8.50,expDate:"2026-01-09",entryDate:"2025-12-19",premium:13.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:7,ticker:"SMR",type:"CSP",strike:14.00,expDate:"2026-01-09",entryDate:"2026-01-02",premium:25.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:8,ticker:"SMR",type:"CSP",strike:18.50,expDate:"2026-01-16",entryDate:"2026-01-12",premium:40.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:9,ticker:"MARA",type:"CSP",strike:9.50,expDate:"2026-01-16",entryDate:"2026-01-12",premium:10.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:10,ticker:"MARA",type:"CSP",strike:10.00,expDate:"2026-01-23",entryDate:"2026-01-20",premium:18.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:11,ticker:"SMR",type:"CSP",strike:18.00,expDate:"2026-01-23",entryDate:"2026-01-20",premium:30.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:12,ticker:"SMR",type:"CSP",strike:17.50,expDate:"2026-01-30",entryDate:"2026-01-26",premium:29.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:13,ticker:"UUUU",type:"CSP",strike:24.50,expDate:"2026-01-30",entryDate:"2026-01-26",premium:91.00,status:"Assigned",notes:"Assigned 100 shares @ $24.50",theta:0},
+  {id:14,ticker:"SMR",type:"CSP",strike:15.50,expDate:"2026-02-13",entryDate:"2026-02-09",premium:31.00,status:"Assigned",notes:"Assigned 100 shares @ $15.50",theta:0},
+  {id:15,ticker:"UUUU",type:"CC",strike:24.00,expDate:"2026-02-06",entryDate:"2026-02-02",premium:46.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:16,ticker:"UUUU",type:"CC",strike:24.00,expDate:"2026-02-13",entryDate:"2026-02-09",premium:36.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:17,ticker:"SMR",type:"CSP",strike:15.50,expDate:"2026-02-06",entryDate:"2026-02-02",premium:31.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:18,ticker:"SMR",type:"CSP",strike:15.50,expDate:"2026-02-13",entryDate:"2026-02-09",premium:31.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:19,ticker:"UUUU",type:"CC",strike:22.00,expDate:"2026-03-13",entryDate:"2026-02-17",premium:143.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:20,ticker:"SMR",type:"CC",strike:15.50,expDate:"2026-03-13",entryDate:"2026-02-17",premium:103.00,status:"Closed",notes:"Expired OTM",theta:0},
+  {id:21,ticker:"MARA",type:"CSP",strike:7.00,expDate:"2026-04-17",entryDate:"2026-03-10",premium:50.00,status:"Closed",notes:"Cerrado 48% — Regla del 50%",theta:0},
+  {id:22,ticker:"UUUU",type:"CC",strike:23.00,expDate:"2026-04-17",entryDate:"2026-03-16",premium:101.00,status:"Open",notes:"Costo base $21.24",theta:3.18},
+  {id:23,ticker:"SMR",type:"CC",strike:15.00,expDate:"2026-04-17",entryDate:"2026-03-16",premium:44.00,status:"Open",notes:"Costo base $12.64",theta:1.85},
+  {id:24,ticker:"IREN",type:"CSP",strike:35.00,expDate:"2026-04-17",entryDate:"2026-03-23",premium:165.00,status:"Open",notes:"Breakeven $33.35",theta:6.64}
+];
+
+const positions = [
+  {ticker:"UUUU",shares:100,costBasis:21.24,currentPrice:16.88},
+  {ticker:"SMR",shares:100,costBasis:12.64,currentPrice:11.53},
+  {ticker:"SMR",shares:40,costBasis:14.29,currentPrice:11.53,note:"GTC $20.50"}
+];
+
+const costBasisData = [
+  {ticker:"UUUU",original:24.50,effective:21.24,primas:326,shares:100,current:16.88,avgCycle:100},
+  {ticker:"SMR",original:15.50,effective:12.64,primas:289,shares:100,current:11.53,avgCycle:44}
+];
+
+let trades = [];
+let pendingDeleteId = null;
+
+function loadTrades() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try { trades = JSON.parse(saved); return; } catch(e) {}
+  }
+  trades = [...initialTrades];
+  saveTrades();
+}
+
+function saveTrades() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
+  } catch(e) {
+    console.error('Storage error:', e);
+  }
+}
+
+function showTab(tab, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+function toggleForm() {
+  const f = document.getElementById('formContainer');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  document.getElementById('f-entry').value = new Date().toISOString().split('T')[0];
+}
+
+function addTrade() {
+  const ticker = document.getElementById('f-ticker').value.toUpperCase().trim();
+  const strike = parseFloat(document.getElementById('f-strike').value);
+  const premium = parseFloat(document.getElementById('f-premium').value);
+  if (!ticker || !strike || !premium) { alert('Ticker, Strike y Prima son requeridos'); return; }
+  const newTrade = {
+    id: Date.now(),
+    ticker, strike, premium,
+    type: document.getElementById('f-type').value,
+    status: document.getElementById('f-status').value,
+    entryDate: document.getElementById('f-entry').value,
+    expDate: document.getElementById('f-exp').value,
+    notes: document.getElementById('f-notes').value,
+    theta: parseFloat(document.getElementById('f-theta').value) || 0
+  };
+  trades.push(newTrade);
+  saveTrades();
+  ['f-ticker','f-strike','f-premium','f-theta','f-exp','f-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-type').value = 'CSP';
+  document.getElementById('f-status').value = 'Open';
+  document.getElementById('formContainer').style.display = 'none';
+  render();
+  alert('✅ Trade guardado correctamente');
+}
+
+function closeTrade(id) {
+  trades = trades.map(t => t.id === id ? {...t, status: 'Closed', theta: 0} : t);
+  saveTrades();
+  render();
+}
+
+function confirmDelete(id) {
+  pendingDeleteId = id;
+  const t = trades.find(t => t.id === id);
+  if (t) {
+    document.getElementById('confirmText').textContent = `¿Eliminar ${t.ticker} $${t.strike} ${t.type}?`;
+  }
+  document.getElementById('confirmOverlay').classList.add('show');
+  document.getElementById('confirmYesBtn').onclick = () => {
+    trades = trades.filter(t => t.id !== pendingDeleteId);
+    saveTrades();
+    render();
+    closeConfirm();
+  };
+}
+
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('show');
+  pendingDeleteId = null;
+}
+
+function render() {
+  const closed = trades.filter(t => t.status === 'Closed' || t.status === 'Assigned');
+  const open = trades.filter(t => t.status === 'Open');
+  const totalPremium = trades.reduce((s,t) => s+t.premium, 0);
+  const realizedPL = closed.reduce((s,t) => s+t.premium, 0);
+  const winRate = closed.length > 0 ? (closed.filter(t=>t.status==='Closed').length/closed.length*100).toFixed(0) : 0;
+  const totalTheta = open.reduce((s,t) => s+(t.theta||0), 0);
+  const openPremium = open.reduce((s,t) => s+t.premium, 0);
+  const unrealizedPL = positions.reduce((s,p) => s+(p.currentPrice-p.costBasis)*p.shares, 0);
+  const progressPct = Math.min((totalPremium/10000)*100, 100);
+
+  document.getElementById('progressLabel').textContent = '$' + totalPremium.toFixed(0) + ' / $10,000';
+  document.getElementById('progressFill').style.width = progressPct + '%';
+  document.getElementById('progressPct').textContent = progressPct.toFixed(1) + '% completado';
+
+  document.getElementById('totalPremium').textContent = '$' + totalPremium.toFixed(0);
+  document.getElementById('realizedPL').textContent = '$' + realizedPL.toFixed(0);
+  document.getElementById('closedCount').textContent = closed.length + ' trades';
+  document.getElementById('winRate').textContent = winRate + '%';
+  document.getElementById('thetaTotal').textContent = '$' + totalTheta.toFixed(2);
+  document.getElementById('thetaTotalBig').textContent = '$' + totalTheta.toFixed(2) + '/día';
+  document.getElementById('openPremium').textContent = '$' + openPremium;
+  const plEl = document.getElementById('unrealizedPL');
+  plEl.textContent = (unrealizedPL >= 0 ? '+' : '') + '$' + unrealizedPL.toFixed(0);
+  plEl.className = 'stat-value ' + (unrealizedPL >= 0 ? 'green' : 'red');
+
+  // Open Positions
+  document.getElementById('openPositionsList').innerHTML = open.length === 0
+    ? '<div style="color:#6b7280;font-size:13px;text-align:center;padding:10px">No hay posiciones abiertas</div>'
+    : open.map(t => `
+      <div class="trade-row">
+        <div style="display:flex;gap:8px;align-items:center;flex:1;min-width:0">
+          <span class="badge ${t.type==='CC'?'badge-cc':'badge-csp'}">${t.type}</span>
+          <div style="min-width:0">
+            <div class="trade-ticker">${t.ticker} $${t.strike}</div>
+            <div class="trade-sub">Exp: ${t.expDate} • ${t.notes}</div>
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <div class="trade-premium">+$${t.premium}</div>
+          <span class="theta-badge">θ $${t.theta}/día</span>
+        </div>
+      </div>`).join('');
+
+  // Stock Positions
+  document.getElementById('stockPositions').innerHTML = positions.map(p => {
+    const pl = (p.currentPrice - p.costBasis) * p.shares;
+    const plPct = ((p.currentPrice - p.costBasis) / p.costBasis * 100).toFixed(1);
+    return `
+      <div class="pos-row">
+        <div class="pos-header">
+          <div>
+            <span class="pos-ticker">${p.ticker}</span>
+            <span class="pos-shares">${p.shares} shares</span>
+            ${p.note ? `<span class="pos-note">${p.note}</span>` : ''}
+          </div>
+          <div class="pos-pl" style="color:${pl>=0?'#057a55':'#c81e1e'}">${pl>=0?'+':''}$${pl.toFixed(0)} (${plPct}%)</div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+          <div style="font-size:11px;color:#6b7280">Base: <strong>$${p.costBasis}</strong></div>
+          <div style="font-size:11px;color:#6b7280">Actual: <strong>$${p.currentPrice}</strong></div>
+        </div>
+        <div class="bar-wrap"><div class="bar-fill-pos" style="width:${Math.min(Math.abs(parseFloat(plPct)),100)}%;background:${pl>=0?'#057a55':'#c81e1e'}"></div></div>
+      </div>`;
+  }).join('');
+
+  // Cost Basis
+  document.getElementById('costBasisList').innerHTML = costBasisData.map(p => {
+    const recovered = (p.original - p.effective) * p.shares;
+    const remaining = Math.max((p.effective - p.current) * p.shares, 0);
+    return `
+      <div class="cost-row">
+        <div class="cost-header">
+          <span class="cost-ticker">${p.ticker}</span>
+          <span class="cost-recovered">+$${recovered.toFixed(0)} recuperado</span>
+        </div>
+        <div class="cost-badges">
+          <span class="cost-badge cb-red">Original: $${p.original}</span>
+          <span class="cost-badge cb-green">Efectivo: $${p.effective}</span>
+          <span class="cost-badge cb-blue">Primas: $${p.primas}</span>
+        </div>
+        ${remaining > 0 ? `<div style="color:#6b7280;font-size:11px">Falta: <strong style="color:#c81e1e">$${remaining.toFixed(0)}</strong> (~${Math.ceil(remaining/p.avgCycle)} ciclos)</div>` : '<div style="color:#057a55;font-size:11px;font-weight:700">✅ En breakeven</div>'}
+      </div>`;
+  }).join('');
+
+  // Trade History
+  document.getElementById('tradeCount').textContent = trades.length + ' trades registrados';
+  const statusLabel = s => s==='Open'?'Abierto':s==='Assigned'?'Asignado':'Cerrado';
+  const statusClass = s => s==='Open'?'badge-open':s==='Assigned'?'badge-assigned':'badge-closed';
+
+  document.getElementById('tradesList').innerHTML = [...trades].reverse().map(t => `
+    <div class="hist-row">
+      <div class="hist-info">
+        <span class="badge ${statusClass(t.status)}" style="flex-shrink:0">${statusLabel(t.status)}</span>
+        <div class="hist-text">
+          <div class="hist-ticker">${t.ticker} $${t.strike} ${t.type} — ${t.expDate}</div>
+          <div class="hist-date">${t.entryDate} • ${t.notes}</div>
+        </div>
+      </div>
+      <div class="hist-right">
+        <div class="hist-premium">+$${t.premium}</div>
+        <div class="action-btns">
+          ${t.status === 'Open' ? `<button class="btn-close-pos" onclick="closeTrade(${t.id})">Cerrar</button>` : ''}
+          <button class="btn-delete" onclick="confirmDelete(${t.id})">🗑</button>
+        </div>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('footer').textContent = `Win Rate ${winRate}% • $${totalPremium.toFixed(0)} en primas • ${trades.length} trades`;
+}
+
+loadTrades();
+render();
+</script>
+</body>
+</html>
